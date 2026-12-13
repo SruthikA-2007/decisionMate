@@ -1,0 +1,13 @@
+{
+  "name": "decidemate-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DecideMate – Think clearly. Choose confidently.",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test"
+  }
+}
