@@ -76,6 +76,14 @@ const optionSchema = new mongoose.Schema(
       default: '',
       maxlength: 600,
     },
+    advantages: {
+      type: [String],
+      default: [],
+    },
+    disadvantages: {
+      type: [String],
+      default: [],
+    },
     scores: {
       type: Map,
       of: Number,
@@ -149,6 +157,21 @@ const decisionSchema = new mongoose.Schema(
       default: '',
       maxlength: [600, 'Description cannot exceed 600 characters'],
     },
+    problemStatement: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [1000, 'Problem statement cannot exceed 1000 characters'],
+    },
+    guidedContext: {
+      mainGoal: { type: String, trim: true, default: '', maxlength: 500 },
+      topFactors: { type: [String], default: [] },
+      restrictions: {
+        budget: { type: String, trim: true, default: '', maxlength: 300 },
+        time: { type: String, trim: true, default: '', maxlength: 300 },
+        personal: { type: String, trim: true, default: '', maxlength: 300 },
+      },
+    },
     category: {
       type: String,
       enum: ['Career', 'Housing', 'Finance', 'Technology', 'Education', 'Lifestyle', 'Business', 'Other'],
@@ -182,6 +205,10 @@ const decisionSchema = new mongoose.Schema(
     decisionLog: {
       type: decisionLogSchema,
       default: () => ({}),
+    },
+    savedScenarios: {
+      type: [mongoose.Schema.Types.Mixed],
+      default: [],
     },
   },
   {

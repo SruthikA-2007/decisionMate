@@ -103,6 +103,8 @@ function validateAndNormalizePayload(body) {
         name: String(o.name).trim(),
         subtitle: String(o.subtitle || '').trim(),
         notes: String(o.notes || '').trim(),
+        advantages: Array.isArray(o.advantages) ? o.advantages.map((a) => String(a).trim()).filter(Boolean) : [],
+        disadvantages: Array.isArray(o.disadvantages) ? o.disadvantages.map((d) => String(d).trim()).filter(Boolean) : [],
         scores: cleanScores,
       });
     }
@@ -177,7 +179,7 @@ router.get('/', requireAuth, async (req, res) => {
 router.post('/', requireAuth, async (req, res) => {
   try {
     const body = req.body || {};
-    const { templateId, title, description, category, status, algorithm } = body;
+    const { templateId, title, description, problemStatement, guidedContext, category, status, algorithm } = body;
 
     if (!templateId && (!title || !String(title).trim())) {
       return res.status(400).json({ error: 'Decision title is required.' });
@@ -191,6 +193,8 @@ router.post('/', requireAuth, async (req, res) => {
     let baseData = {
       title: title ? String(title).trim() : 'Untitled Decision',
       description: description ? String(description).trim() : '',
+      problemStatement: problemStatement ? String(problemStatement).trim() : '',
+      guidedContext: guidedContext && typeof guidedContext === 'object' ? guidedContext : undefined,
       category: category || 'Other',
       status: status && ALLOWED_STATUSES.includes(status) ? status : 'evaluating',
       algorithm: ['wsm', 'topsis', 'wpm'].includes(algorithm) ? algorithm : 'wsm',
@@ -430,6 +434,32 @@ router.post('/:id/analyze', requireAuth, async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ error: 'Analysis failed.' });
+  }
+});
+
+// POST /api/decisions/:id/scenarios - save a What-if scenario without overwriting the original decision
+router.post('/:id/scenarios', requireAuth, async (req, res) => {
+  if (!ensureValidId(req, res)) return;
+  try {
+    const doc = await Decision.findOne({ _id: req.params.id, userId: req.user._id });
+    if (!doc) {
+      return res.status(404).json({ error: 'Decision not found.' });
+    }
+    const scenario = {
+      id: `scen-${Date.now().toString(36)}`,
+      name: String(req.body?.name || 'What-if Scenario').trim().slice(0, 120),
+      type: String(req.body?.type || 'custom').trim(),
+      assumptions: req.body?.assumptions || {},
+      summary: String(req.body?.summary || '').trim().slice(0, 1000),
+      recommendedOptionName: String(req.body?.recommendedOptionName || '').trim(),
+      rankings: Array.isArray(req.body?.rankings) ? req.body.rankings : [],
+      createdAt: new Date().toISOString(),
+    };
+    doc.savedScenarios = [scenario, ...(doc.savedScenarios || [])].slice(0, 20);
+    await doc.save();
+    return res.status(201).json({ scenario, decision: serializeDecisionWithEval(doc) });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to save scenario.' });
   }
 });
 
