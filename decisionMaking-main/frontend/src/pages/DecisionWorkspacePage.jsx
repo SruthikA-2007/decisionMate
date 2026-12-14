@@ -27,6 +27,8 @@ import {
 import { apiRequest } from '../utils/api';
 import { compareOptionsLocal, evaluateDecisionLocal } from '../utils/mathEngine';
 import { DecisionCharts } from '../components/DecisionCharts';
+import { VoiceReadoutBar } from '../components/VoiceControls';
+import { WhatIfSimulator } from '../components/WhatIfSimulator';
 
 function makeKey(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
@@ -1087,6 +1089,31 @@ export function DecisionWorkspacePage() {
 
           {/* Comparison Charts */}
           <DecisionCharts evaluation={evaluation} />
+
+          {/* Guided Recommendation Explanation & Voice Readout */}
+          {evaluation?.rankings?.length > 0 && (
+            <div className="dm-card" style={{ padding: 24, marginTop: 24 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+                <h2 style={{ fontSize: 20, margin: 0 }}>
+                  Recommendation: {evaluation.rankings[0].name} ({evaluation.rankings[0].weightedScore.toFixed(2)}/10)
+                </h2>
+                <VoiceReadoutBar
+                  label="Listen to Recommendation"
+                  text={`Based on the information and priorities you entered, ${evaluation.rankings[0].name} is the highest-scoring option with ${evaluation.rankings[0].weightedScore.toFixed(2)} out of 10. This recommendation is calculated from your weights and ratings, not external AI reasoning.`}
+                />
+              </div>
+              <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 0 12px' }}>
+                Note: This recommendation is calculated mathematically from the options, weights, and ratings you entered — not from external knowledge or AI reasoning.
+              </p>
+            </div>
+          )}
+
+          {/* What-If Scenario Simulator */}
+          <WhatIfSimulator
+            decision={decision}
+            baseEvaluation={evaluation}
+            onScenarioSaved={(updated) => setDecision(updated)}
+          />
         </div>
       )}
     </div>
